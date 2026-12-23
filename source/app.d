@@ -1,7 +1,7 @@
 import cairo.Context : Context;
-import cairo.Types : cairo_font_slant_t, cairo_font_weight_t, cairo_line_cap_t,
-    cairo_text_extents_t;
-import gdk.Cairo : setSourcePixbuf;
+import cairo.Surface : Surface;
+import cairo.Types : cairo_line_cap_t;
+import gdk.Cairo : surfaceCreateFromPixbuf;
 import gdk.FrameClock : FrameClock;
 import gdkpixbuf.Pixbuf : Pixbuf;
 import gdkpixbuf.PixbufLoader : PixbufLoader;
@@ -19,27 +19,34 @@ private enum double centerX = 87;
 private enum double centerY = 164;
 private enum double fullTurn = 2 * PI;
 
-// Radii in source-image pixels, measured along each 30-degree ray
-// (1 through 12) so the glyphs fit the irregular red band.
-private immutable double[12] hourRadii = [65, 41, 34, 33, 35, 40, 53, 46, 32, 33, 43, 83];
-private immutable string[12] hourLabels = [
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"
-];
+// Each radius is measured along its 30-degree ray (1 through 12).
+private immutable double[12] hourRadii = [65, 41, 34, 34, 37, 40, 54, 46, 33, 37, 40, 82];
+// The Barlow numeral sheet has twelve 160px cells rendered at 8×.
+private enum int numeralCell = 160;
+private enum double numeralScale = 8;
 
 void main(string[] args)
 {
     Main.init(args);
-    auto loader = new PixbufLoader();
-    enforce(loader.write(import("D-dman.png").dup) && loader.close(),
-        "Could not load the clock background");
-    auto background = loader.getPixbuf();
+    auto backgroundImage = loadPng(import("D-dman.png"));
+    auto imageWidth = backgroundImage.getWidth();
+    auto imageHeight = backgroundImage.getHeight();
+    auto background = surfaceCreateFromPixbuf(backgroundImage, 1, null);
+    auto numeralSheet = loadPng(import("clock-numerals.png"));
+    Surface[hourRadii.length] numerals;
+    foreach (index, ref numeral; numerals)
+    {
+        auto cell = numeralSheet.newSubpixbuf(cast(int) index * numeralCell, 0,
+            numeralCell, numeralCell);
+        numeral = surfaceCreateFromPixbuf(cell, 1, null);
+    }
 
     auto window = new MainWindow("D-man-o'clock");
     auto canvas = new DrawingArea(150, 245);
     window.setDefaultSize(340, 540);
     window.add(canvas);
     canvas.addOnDraw((Scoped!Context context, Widget widget) {
-        drawClock(context, widget, background);
+        drawClock(context, widget, background, imageWidth, imageHeight, numerals[]);
         return true;
     });
     canvas.addTickCallback((Widget widget, FrameClock frame) {
@@ -50,14 +57,20 @@ void main(string[] args)
     Main.run();
 }
 
-private void drawClock(Context context, Widget widget, Pixbuf background)
+private Pixbuf loadPng(string data)
+{
+    auto loader = new PixbufLoader();
+    enforce(loader.write(data.dup) && loader.close(), "Could not decode a clock image");
+    return loader.getPixbuf();
+}
+
+private void drawClock(Context context, Widget widget, Surface background,
+    double imageWidth, double imageHeight, Surface[] numerals)
 {
     // Fit the entire image and its overlays with a single uniform transform.
     enum double padding = 12;
     double width = widget.getAllocatedWidth();
     double height = widget.getAllocatedHeight();
-    double imageWidth = background.getWidth();
-    double imageHeight = background.getHeight();
     double scale = min((width - 2 * padding) / imageWidth,
         (height - 2 * padding) / imageHeight);
 
@@ -67,10 +80,10 @@ private void drawClock(Context context, Widget widget, Pixbuf background)
     context.translate((width - imageWidth * scale) / 2,
         (height - imageHeight * scale) / 2);
     context.scale(scale, scale);
-    setSourcePixbuf(context, background, 0, 0);
+    context.setSourceSurface(background, 0, 0);
     context.paint();
 
-    drawHourLabels(context);
+    drawHourLabels(context, numerals);
 
     auto now = Clock.currTime();
     double seconds = now.second + now.fracSecs.total!"hnsecs" / 10_000_000.0;
@@ -90,29 +103,20 @@ private void drawClock(Context context, Widget widget, Pixbuf background)
     context.restore();
 }
 
-private void drawHourLabels(Context context)
+private void drawHourLabels(Context context, Surface[] numerals)
 {
-    // Dark warm red (#250b0b): same hue family, with contrast on #ff0000.
-    context.setSourceRgb(37 / 255.0, 11 / 255.0, 11 / 255.0);
-    context.selectFontFace("Sans", cairo_font_slant_t.NORMAL, cairo_font_weight_t.BOLD);
-    context.setFontSize(10);
-    foreach (index, label; hourLabels)
+    enum double halfCell = numeralCell / (2 * numeralScale);
+    foreach (index, numeral; numerals)
     {
-        double angle = fullTurn * (index + 1) / hourLabels.length;
+        double angle = fullTurn * (index + 1) / hourRadii.length;
         double x = centerX + hourRadii[index] * sin(angle);
         double y = centerY - hourRadii[index] * cos(angle);
-        cairo_text_extents_t ink;
-        context.textExtents(label, &ink);
 
-        // Keep platform font variants within the measured red area.
-        double maxWidth = label.length == 1 ? 6.0 : 12.0;
-        double fit = min(1.0, maxWidth / ink.width, 8.0 / ink.height);
         context.save();
-        context.translate(x, y);
-        context.scale(fit, fit);
-        context.moveTo(-ink.xBearing - ink.width / 2, -ink.yBearing - ink.height / 2);
-        context.textPath(label);
-        context.fill();
+        context.translate(x - halfCell, y - halfCell);
+        context.scale(1 / numeralScale, 1 / numeralScale);
+        context.setSourceSurface(numeral, 0, 0);
+        context.paint();
         context.restore();
     }
 }
