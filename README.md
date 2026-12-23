@@ -3,6 +3,8 @@
 
 This is an analog clock with D-man.Using GTK.
 
+The inscribed angles formed by straight lines extending from the center of the hands to the characters are spaced at equal intervals.
+
 ## Build
 
 ```sh
