@@ -1,9 +1,14 @@
 # D-man-o'clock
+![introduction](img/introduction.gif)
 
-D言語くんのアナログ時計です。Dコンパイラ、DUB、GTK 3ランタイムがある環境で `dub run` を実行すると起動します。
+This is an analog clock with D-man.
 
-## 数字のクレジット
+## Build
 
-文字盤には [Barlow Condensed Bold](https://github.com/jpt/barlow) の数字を使用しています。         
-Copyright 2017 The Barlow Project Authors      
-[SIL Open Font License 1.1 の全文](license/Barlow-OFL.txt)
+```sh
+dub build
+```
+
+## Font credit
+
+The clock face uses numerals from [Barlow Condensed Bold](https://github.com/jpt/barlow), copyright 2017 The Barlow Project Authors, licensed under the [SIL Open Font License 1.1](license/Barlow-OFL.txt).

@@ -23,7 +23,7 @@ private enum double fullTurn = 2 * PI;
 // The four labels on the left use the intersections with one straight line.
 private immutable double[12] hourRadii = [
     65, 41, 34, 34, 37, 40, 54, leftRadius(8), leftRadius(9),
-    leftRadius(10), leftRadius(11), 82
+    leftRadius(10), leftRadius(11), 81.5
 ];
 // The Barlow numeral sheet has twelve 160px cells rendered at 8×.
 private enum int numeralCell = 160;
