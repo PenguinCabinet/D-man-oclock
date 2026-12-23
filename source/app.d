@@ -13,17 +13,29 @@ import gtk.Widget : Widget;
 import std.algorithm.comparison : min;
 import std.datetime.systime : Clock;
 import std.exception : enforce;
-import std.math : PI, cos, sin;
+import std.math : PI, cos, sin, sqrt;
 
 private enum double centerX = 87;
 private enum double centerY = 164;
 private enum double fullTurn = 2 * PI;
 
 // Each radius is measured along its 30-degree ray (1 through 12).
-private immutable double[12] hourRadii = [65, 41, 34, 34, 37, 40, 54, 46, 33, 37, 40, 82];
+// The four labels on the left use the intersections with one straight line.
+private immutable double[12] hourRadii = [
+    65, 41, 34, 34, 37, 40, 54, leftRadius(8), leftRadius(9),
+    leftRadius(10), leftRadius(11), 82
+];
 // The Barlow numeral sheet has twelve 160px cells rendered at 8×.
 private enum int numeralCell = 160;
 private enum double numeralScale = 8;
+
+private double leftRadius(int hour)
+{
+    // From the pivot, the line crosses 35 pixels to the left at 9 o'clock
+    // and follows the slope of the red stem: x = -35 - sqrt(3)/4 * y.
+    double angle = fullTurn * hour / 12;
+    return 35 / (sqrt(3.0) / 4 * cos(angle) - sin(angle));
+}
 
 void main(string[] args)
 {
