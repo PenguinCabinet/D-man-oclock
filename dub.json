@@ -1,0 +1,10 @@
+{
+    "name": "d-man-oclock",
+    "description": "D言語くんのアナログ時計",
+    "targetType": "executable",
+    "targetPath": "bin",
+    "stringImportPaths": ["img"],
+    "dependencies": {
+        "gtk-d:gtkd": "3.11.0"
+    }
+}
