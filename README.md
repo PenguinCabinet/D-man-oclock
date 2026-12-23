@@ -1,7 +1,7 @@
 # D-man-o'clock
 ![introduction](img/introduction.gif)
 
-This is an analog clock with D-man.
+This is an analog clock with D-man.Using GTK.
 
 ## Build
 
